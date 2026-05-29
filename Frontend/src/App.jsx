@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { api } from "./api/client.js";
 
 // ─── MOCK DATA ───────────────────────────────────────────────────────────────
 const MOCK_RECIPIENTS = [
@@ -679,12 +680,28 @@ const AuthPage = ({ mode, onNavigate, addToast }) => {
   const [name, setName] = useState("");
 
   const handleSubmit = async () => {
-    if (!email || !password) { addToast("Please fill in all fields", "error"); return; }
+    if (!email || !password || (mode === "signup" && !name)) { addToast("Please fill in all fields", "error"); return; }
     setLoading(true);
-    await new Promise(r => setTimeout(r, 1800));
-    setLoading(false);
-    addToast(mode === "login" ? "Welcome back!" : "Account created successfully!", "success");
-    onNavigate("dashboard");
+    try {
+      if (mode === "login") {
+        await api.login({ email, password });
+      } else {
+        await api.signup({
+          fullName: name,
+          email,
+          password,
+          phone: "+10000000000",
+          country: "US",
+        });
+      }
+
+      addToast(mode === "login" ? "Welcome back!" : "Account created successfully!", "success");
+      onNavigate("dashboard");
+    } catch (error) {
+      addToast(error.message || "Authentication failed", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleWallet = async () => {
