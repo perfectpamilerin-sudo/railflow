@@ -35,6 +35,16 @@ const request = async (path, options = {}) => {
   const payload = await response.json();
 
   if (!response.ok) {
+    // if unauthorized, clear token and notify app
+    if (response.status === 401) {
+      authStore.clearToken();
+      try {
+        window.dispatchEvent(new CustomEvent("railflow:unauthorized"));
+      } catch (e) {
+        // ignore in non-browser env
+      }
+    }
+
     throw new ApiError(
       payload.error?.message || "Request failed",
       response.status,
